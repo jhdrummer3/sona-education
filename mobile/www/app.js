@@ -160,7 +160,7 @@ function lessons(list, back, extra) {
 // ---- Sign in and home ---------------------------------------------------
 function signIn() {
   const last = store.get("last", null);
-  loadUser(null);
+  loadUser(null); guestDraft = "";
   if (last) { const s = store.get("user:" + last, {}); if (s.settings) { Object.assign(me.settings, s.settings); applyLooks(); } }
   const name = el("input", { type: "text", maxLength: 30, autocomplete: "off" });
   function create() {
@@ -240,12 +240,14 @@ function writing() {
   page("Writing", home, [button("Writing studio", studio), button("Writing tips", () => lessons(CONTENT.writing.tips, writing)),
     button("Grammar quiz", () => quiz("Writing", "Grammar quiz", () => sample(CONTENT.writing.qs.filter(q => q.level <= me.settings.level), 8), writing))], "Choose an activity.");
 }
+let guestDraft = "";
 function studio() {
-  let prompt = pick(CONTENT.writing.prompts[me.settings.level]);
-  const key = "draft:" + (user || "");
-  const p = para("Writing prompt: " + prompt), t = el("textarea", { rows: 8, value: user ? store.get(key, "") : "" });
-  t.addEventListener("input", () => { if (user) store.set(key, t.value); });
   let armed = false;
+  let prompt = pick(CONTENT.writing.prompts[me.settings.level]);
+  // A guest's writing is kept only until they leave.
+  const key = "draft:" + (user || "");
+  const p = para("Writing prompt: " + prompt), t = el("textarea", { rows: 8, value: user ? store.get(key, "") : guestDraft });
+  t.addEventListener("input", () => { armed = false; if (user) store.set(key, t.value); else guestDraft = t.value; });
   page("Writing studio", writing, [p, el("label", {}, "Your writing", t),
     button("New prompt", () => { prompt = pick(CONTENT.writing.prompts[me.settings.level]); p.textContent = "Writing prompt: " + prompt; tell(p.textContent); }),
     button("Read my writing", () => t.value.trim() ? voice(t.value) : tell("You have not written anything yet.")),
@@ -253,7 +255,7 @@ function studio() {
     button(shareWord + " my writing", () => t.value.trim() ? shareText("My writing", "Prompt: " + prompt + "\n\n" + t.value) : tell("There is nothing to save yet.")),
     button("Clear", () => {
       if (!armed) { armed = true; tell("Press Clear again to erase your writing."); return; }
-      armed = false; t.value = ""; if (user) store.set(key, ""); tell("Your writing is cleared."); t.focus();
+      armed = false; t.value = ""; if (user) store.set(key, ""); else guestDraft = ""; tell("Your writing is cleared."); t.focus();
     })
   ], p.textContent);
 }

@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-from ..common import (Section, alert_label, body_label, make_button,
+from ..common import (Section, alert_label, body_label, button_row, make_button,
                       set_a11y)
 from ..content_spelling import WORDS
 
@@ -46,12 +46,12 @@ class SpellingView(Gtk.Box):
         self.entry.connect("activate", self.on_enter)
         label = Gtk.Label.new_with_mnemonic("Type the _word:")
         label.set_mnemonic_widget(self.entry)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row = button_row()
         row.pack_start(label, False, False, 0)
         row.pack_start(self.entry, False, False, 0)
         self.feedback = alert_label()
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons = button_row()
         buttons.pack_start(make_button("_Check spelling", self.check),
                            False, False, 0)
         buttons.pack_start(make_button("_Hear word again", self.hear_word),
@@ -63,7 +63,7 @@ class SpellingView(Gtk.Box):
         buttons.pack_start(self.skip_btn, False, False, 0)
         if not quiz:
             buttons.pack_start(make_button(
-                "_Spell it for me", self.spell_for_me,
+                "Spell _it for me", self.spell_for_me,
                 "Hear the correct spelling letter by letter"), False, False, 0)
         self.exit_btn = make_button("Back to _menu",
                                     lambda *_: section.back())

@@ -12,8 +12,8 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import __version__
 from .accounts import UserStore
-from .common import (LEVELS, Progress, Settings, announce, body_label, heading,
-                     make_button, scroll_to_focus, set_a11y)
+from .common import (LEVELS, Progress, Settings, announce, body_label, fit_rows,
+                     heading, make_button, scroll_to_focus, set_a11y)
 from .sections.history import HistorySection
 from .sections.login import LoginSection
 from .sections.math_app import MathSection
@@ -42,6 +42,8 @@ HOME_ITEMS = [
 
 BASE_CSS = """
 *:focus { outline: 3px solid #0b57d0; outline-offset: 2px; }
+radio, check { min-width: 1.1em; min-height: 1.1em; margin-right: 8px; }
+radiobutton, checkbutton { padding: 4px; }
 label:focus { box-shadow: 0 0 0 3px #0b57d0; }
 """
 
@@ -207,6 +209,7 @@ class Window(Gtk.ApplicationWindow):
     def sign_out(self):
         self.flush()
         self.user = None
+        self.sections["writing"].guest_draft = ""
         self.progress = Progress(None)
         self.open_section("login")
 
@@ -275,6 +278,7 @@ class Window(Gtk.ApplicationWindow):
         section.on_show()
 
     def apply_style(self):
+        fit_rows(self.settings.get("text_size"))
         css = BASE_CSS + "* { font-size: %dpx; }\n" % self.settings.get(
             "text_size")
         colors = THEME_COLORS.get(self.settings.get("theme"))

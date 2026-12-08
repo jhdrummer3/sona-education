@@ -8,10 +8,10 @@ import time
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from ..common import (QuizView, Section, alert_label, body_label,
-                      make_button, sample_questions, set_a11y)
+                      button_row, make_button, make_readable, sample_questions, set_a11y)
 from ..content_typing import (KEY_NAMES, LESSONS, QUESTIONS,
                               TEST_SENTENCES)
 
@@ -57,10 +57,11 @@ class TypingView(Gtk.Box):
             "<span font_family='monospace' size='x-large'><b>%s</b></span>"
             % GLib.markup_escape_text(text))
         self.target_label.set_line_wrap(True)
-        self.target_label.set_selectable(False)
+        self.target_label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        make_readable(self.target_label)
         set_a11y(self.target_label, "Text to type: " + text)
         self.entry = Gtk.Entry()
-        self.entry.set_width_chars(60)
+        self.entry.set_width_chars(20)
         set_a11y(self.entry, "Type here",
                  "Type the text shown. Each correct key is spoken.")
         self.entry.connect("changed", self.on_changed)
@@ -68,7 +69,7 @@ class TypingView(Gtk.Box):
         label.set_mnemonic_widget(self.entry)
         self.status = alert_label()
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons = button_row()
         buttons.pack_start(make_button(
             "_Hear the text", self.hear_target,
             "Hear the text you need to type"), False, False, 0)

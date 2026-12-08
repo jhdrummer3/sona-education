@@ -13,8 +13,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
-from ..common import (LEVELS, THEMES, PageSection, body_label, make_button,
-                      set_a11y)
+from ..common import (LEVELS, THEMES, PageSection, body_label, button_row, make_button,
+                      set_a11y, set_group)
 
 TEXT_SIZES = [("_Normal text", 16), ("_Large text", 22),
               ("E_xtra large text", 30)]
@@ -137,6 +137,9 @@ class SettingsSection(PageSection):
         frame, inner = group("Text size and colors",
                              "Make the screen easier to see")
         inner.pack_start(body_label("Text size:"), False, False, 0)
+        sizes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        set_group(sizes, "Text size")
+        inner.pack_start(sizes, False, False, 0)
         radio_group = None
         current = settings.get("text_size")
         for label, size in TEXT_SIZES:
@@ -147,8 +150,11 @@ class SettingsSection(PageSection):
             radio_group = radio_group or radio
             radio.set_active(size == current)
             radio.connect("toggled", self.on_size, size)
-            inner.pack_start(radio, False, False, 0)
+            sizes.pack_start(radio, False, False, 0)
         inner.pack_start(body_label("Colors:"), False, False, 0)
+        colors = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        set_group(colors, "Colors")
+        inner.pack_start(colors, False, False, 0)
         radio_group = None
         current_theme = settings.get("theme")
         for key, label in THEMES:
@@ -159,14 +165,14 @@ class SettingsSection(PageSection):
             radio_group = radio_group or radio
             radio.set_active(key == current_theme)
             radio.connect("toggled", self.on_theme, key, label)
-            inner.pack_start(radio, False, False, 0)
+            colors.pack_start(radio, False, False, 0)
         box.pack_start(frame, False, False, 0)
 
         # ---- Account and help ---------------------------------------------
         frame, inner = group("Account and help")
         inner.pack_start(body_label(
             "Signed in as %s." % ctx.user_label()), False, False, 0)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row = button_row()
         row.pack_start(make_button(
             "Keyboard _help", lambda *_: self.show_help(),
             "Hear how to use the keyboard"), False, False, 0)
@@ -245,7 +251,8 @@ class SettingsSection(PageSection):
         self.ctx.speaker.rate = self.ctx.settings.get("rate")
         self.ctx.apply_style()
         self.build()
-        self.ctx.say("Settings are back to normal.")
+        self.first_focus.grab_focus()
+        self.ctx.tell("Settings are back to normal.")
 
 
 class ProgressSection(PageSection):

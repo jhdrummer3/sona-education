@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import weakref
 
 import gi
 
@@ -200,8 +201,42 @@ def set_a11y(widget, name=None, description=None):
         acc.set_description(description)
 
 
+_rows = weakref.WeakSet()
+_rows_vertical = False
+
+
+def button_row():
+    """A row of buttons that becomes a column when the text is large."""
+    row = Gtk.Box(spacing=8)
+    _rows.add(row)
+    _turn(row)
+    return row
+
+
+def _turn(row):
+    row.set_orientation(Gtk.Orientation.VERTICAL if _rows_vertical
+                        else Gtk.Orientation.HORIZONTAL)
+
+
+def fit_rows(text_size):
+    global _rows_vertical
+    _rows_vertical = text_size >= 22
+    for row in list(_rows):
+        _turn(row)
+
+
+def set_group(box, name):
+    """Name a group of controls, so readers say it when focus enters."""
+    acc = box.get_accessible()
+    acc.set_role(Atk.Role.PANEL)
+    acc.set_name(name)
+
+
 def make_button(label, callback=None, tooltip=None):
     button = Gtk.Button.new_with_mnemonic(label)
+    if isinstance(button.get_child(), Gtk.Label):
+        button.get_child().set_line_wrap(True)
+        button.get_child().set_justify(Gtk.Justification.CENTER)
     if callback:
         button.connect("clicked", callback)
     if tooltip:
@@ -215,6 +250,7 @@ def heading(text):
     label.set_markup("<b><big><big>%s</big></big></b>"
                      % GLib.markup_escape_text(text))
     label.set_line_wrap(True)
+    label.get_accessible().set_role(Atk.Role.HEADING)
     set_a11y(label, text)
     return label
 
@@ -308,6 +344,7 @@ class Section(Gtk.Box):
             self.menu_box.remove(child)
         self._intro = intro
         self._first = None
+        set_group(self.menu_box, intro or self.title)
         if intro:
             self.menu_box.pack_start(body_label(intro), False, False, 0)
         for label, callback, tip in items:
@@ -441,6 +478,7 @@ class QuizView(Gtk.Box):
         self.progress_label.set_text("Question %d of %d" % (self.index + 1, n))
         self.question_label.set_text(q.text)
         set_a11y(self.question_label, q.text)
+        set_group(self.choice_box, q.text)
         for child in self.choice_box.get_children():
             self.choice_box.remove(child)
         self.radios = []
@@ -555,7 +593,7 @@ class LessonView(Gtk.Box):
         scroller.set_min_content_height(220)
         scroller.add(self.text_view)
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons = button_row()
         self.prev_btn = make_button("_Previous", self.on_prev)
         self.next_btn = make_button("Ne_xt", self.on_next)
         read_btn = make_button("_Read aloud", self.on_read,

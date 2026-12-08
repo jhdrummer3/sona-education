@@ -12,7 +12,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from ..common import (LessonView, Section, alert_label, body_label,
-                      make_button, QuizView, sample_questions, set_a11y)
+                      button_row, make_button, QuizView, sample_questions, set_a11y)
 from ..content_writing import GRAMMAR_QUESTIONS, PROMPTS, TIPS
 
 
@@ -36,13 +36,13 @@ class WritingStudio(Gtk.Box):
         scroller.add(self.text_view)
         self.status = alert_label()
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons = button_row()
         for label, cb, tip in (
                 ("_New prompt", self.new_prompt, "Get a different idea"),
                 ("_Hear prompt", self.hear_prompt, "Hear the prompt"),
                 ("Read my _writing", self.read_writing,
                  "Hear what you have written"),
-                ("_Word count", self.word_count, "Count your words"),
+                ("Word c_ount", self.word_count, "Count your words"),
                 ("_Save", self.save, "Save your writing to your Documents"),
                 ("_Clear", self.clear, "Erase your writing")):
             buttons.pack_start(make_button(label, cb, tip), False, False, 0)
@@ -52,6 +52,11 @@ class WritingStudio(Gtk.Box):
         self.pack_start(buttons, False, False, 0)
         self.pack_start(self.status, False, False, 0)
         self.new_prompt(speak=False)
+        self.clear_armed = False
+        # Bring back unfinished writing, and keep it safe from now on.
+        buf = self.text_view.get_buffer()
+        buf.set_text(section.load_draft())
+        buf.connect("changed", lambda *_: section.save_draft(self.text()))
 
     def text(self):
         buf = self.text_view.get_buffer()
@@ -75,11 +80,17 @@ class WritingStudio(Gtk.Box):
         self.ctx.speaker.say(text, force=True)
 
     def word_count(self, *_):
+        self.clear_armed = False
         count = len(self.text().split())
         self.report("You have written %d %s." % (
             count, "word" if count == 1 else "words"))
 
     def clear(self, *_):
+        if not self.clear_armed and self.text().strip():
+            self.clear_armed = True
+            self.report("Press Clear again to erase your writing.")
+            return
+        self.clear_armed = False
         self.text_view.get_buffer().set_text("")
         self.report("Your writing area is cleared.")
         self.text_view.grab_focus()
@@ -113,8 +124,36 @@ class WritingSection(Section):
     title = "Writing"
     intro = ("Write stories, essays, and more. Choose an activity.")
 
+    def draft_path(self):
+        folder = self.ctx.settings.directory
+        return os.path.join(folder, "draft.txt") if (
+            folder and self.ctx.user) else None
+
+    def load_draft(self):
+        path = self.draft_path()
+        if not path:
+            return self.guest_draft
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            return ""
+
+    def save_draft(self, text):
+        path = self.draft_path()
+        if not path:
+            self.guest_draft = text
+            return
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            self.ctx.tell("Your writing could not be saved.")
+
     def __init__(self, ctx):
         super().__init__(ctx)
+        self.guest_draft = ""
         self.set_menu(self.intro, [
             ("_Writing studio", self.open_studio,
              "Get a writing prompt and write your own text"),

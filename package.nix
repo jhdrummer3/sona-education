@@ -17,7 +17,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "sona-education";
-  version = "1.1.0";
+  version = "1.1.1";
 
   src = lib.fileset.toSource {
     root = ./.;

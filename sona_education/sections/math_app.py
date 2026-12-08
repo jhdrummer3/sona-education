@@ -10,7 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
 from ..common import (Question, QuizView, Section, alert_label, body_label,
-                      make_button, set_a11y)
+                      button_row, make_button, set_a11y)
 
 OPERATIONS = [
     ("add", "_Addition"),
@@ -101,12 +101,12 @@ class MathPractice(Gtk.Box):
         self.entry.connect("activate", self.on_enter)
         entry_label = Gtk.Label.new_with_mnemonic("Your _answer:")
         entry_label.set_mnemonic_widget(self.entry)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row = button_row()
         row.pack_start(entry_label, False, False, 0)
         row.pack_start(self.entry, False, False, 0)
         self.feedback = alert_label()
 
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        buttons = button_row()
         buttons.pack_start(make_button("_Check answer", self.check), False,
                            False, 0)
         buttons.pack_start(make_button("_Next problem", self.next_problem),

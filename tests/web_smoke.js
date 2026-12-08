@@ -19,9 +19,17 @@ app.whenReady().then(async () => {
       const ok = (c, m) => { if (!c) throw new Error(m); };
       const tick = ms => new Promise(r => setTimeout(r, ms));
       let pages = 0, quizzes = 0;
+      const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+      const back = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/^rgba.*, 0\\)$/.test(c)) return c; } return "rgb(255,255,255)"; };
+      const looks = () => { for (const e of document.querySelectorAll("#main button,#main p,#main h1,#main legend,#main label,#main input")) {
+        if (!e.offsetParent) continue;
+        const [x, y] = [lum(getComputedStyle(e).color), lum(back(e))].sort((m, n) => n - m);
+        ok((x + .05) / (y + .05) >= 7, "low contrast " + document.title + " " + e.outerHTML.slice(0, 60));
+        if (e.matches("button,label.opt,input[type=text]")) ok(e.getBoundingClientRect().height >= 48, "too small " + e.outerHTML.slice(0, 60));
+      } };
       const seen = () => { pages++; ok(document.activeElement.tagName === "H1" || document.activeElement.tagName === "INPUT", "focus " + document.title + " " + document.activeElement.tagName);
         ok(document.documentElement.scrollWidth <= innerWidth + 1, "too wide: " + document.title);
-        for (const i of document.querySelectorAll("input,textarea")) ok(i.closest("label"), "no label"); };
+        for (const i of document.querySelectorAll("input,textarea")) ok(i.closest("label"), "no label"); looks(); };
       function doQuiz() { quizzes++;
         for (let n = 0; n < 99 && find("Submit answer"); n++) {
           go("Submit answer"); ok(find("Submit answer"), "unanswered accepted");
@@ -49,7 +57,8 @@ app.whenReady().then(async () => {
       go("Back"); go("Back"); go("Writing"); go("Writing studio"); seen(); go("Word count"); go("Back"); go("Grammar quiz"); doQuiz(); go("Back"); go("Back");
       go("Reading"); btns()[0].click(); go("Answer questions"); doQuiz(); go("Back"); go("Back");
       go("My progress"); seen(); ok(document.querySelectorAll("li").length > 40, "progress"); go("Back");
-      go("Settings"); document.querySelector("input[name=size][value=xlarge]").click(); document.querySelector("input[name=theme][value=yellow]").click(); seen(); go("Back"); seen();
+      go("Settings"); document.querySelector("input[name=size][value=xlarge]").click(); document.querySelector("input[name=theme][value=yellow]").click(); looks();
+      for (const t of ["dark", "light", "", "yellow"]) { document.querySelector("input[name=theme][value='" + t + "']").click(); looks(); } go("Back"); seen();
       ok(JSON.parse(localStorage["user:Sam"]).settings.size === "xlarge", "saved");
       return "OK: " + pages + " pages, " + quizzes + " quizzes";
     })()`);

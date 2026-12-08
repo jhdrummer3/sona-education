@@ -62,6 +62,16 @@ def run(application):
 
     sections = win.sections
     step("writing studio", lambda: sections["writing"].open_studio())
+    def draft():
+        studio = sections["writing"]._activity
+        studio.text_view.get_buffer().set_text("My story")
+        studio.clear()
+        assert studio.text() == "My story", "clear must ask first"
+        win.open_section("math")
+        win.open_section("writing")
+        sections["writing"].open_studio()
+        assert sections["writing"]._activity.text() == "My story"
+    step("writing is kept", draft)
     step("writing tips", lambda: sections["writing"].open_tips())
     step("writing quiz", lambda: sections["writing"].open_quiz())
     step("math practice", lambda: sections["math"].open_practice("mixed"))

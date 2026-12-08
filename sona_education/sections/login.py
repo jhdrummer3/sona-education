@@ -8,7 +8,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
 from ..accounts import MIN_PIN
-from ..common import (PageSection, alert_label, body_label, make_button,
+from ..common import (PageSection, alert_label, body_label, button_row, make_button,
                       set_a11y)
 
 
@@ -140,7 +140,7 @@ class LoginSection(PageSection):
             entry.grab_focus()
 
         entry.connect("activate", submit)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row = button_row()
         row.pack_start(make_button("_Sign in", submit), False, False, 0)
         row.pack_start(make_button("_Back", lambda *_: self.show_chooser()),
                        False, False, 0)
@@ -178,7 +178,7 @@ class LoginSection(PageSection):
         name.connect("activate", lambda *_: pin.grab_focus())
         pin.connect("activate", lambda *_: pin2.grab_focus())
         pin2.connect("activate", submit)
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        row = button_row()
         row.pack_start(make_button("Create profile and sign _in", submit),
                        False, False, 0)
         row.pack_start(make_button("_Cancel",
